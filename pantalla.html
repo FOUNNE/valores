@@ -7,24 +7,23 @@ main{padding:1.5vh 3vw}
 .fila{display:grid;grid-template-columns:3ch minmax(0,2.8fr) minmax(0,2.4fr) 9ch 9ch;gap:1vw;align-items:center;height:6.2vh;min-height:34px;border-bottom:1px solid #e2e3ec;font-size:clamp(12px,1.6vw,26px)}
 .cab{height:auto;min-height:0;font-family:'Archivo Narrow',sans-serif;color:var(--gris);font-size:clamp(11px,1vw,16px)}
 .pista{height:55%;background:#e6e7f0;border-radius:6px;overflow:hidden}.barra{height:100%;background:var(--teal);transition:width .6s}
-.fila:nth-child(-n+4):not(.cab) .barra{background:var(--violeta)}
+.fila:nth-child(-n+6) .barra{background:var(--violeta)}
 .d{text-align:center}
 p.nota{font-size:clamp(11px,1vw,16px);color:var(--gris);margin-top:1vh}
 </style></head><body>
 <header><div><small>PEDI 2027–2032 · FO-UNNE</small><h1>Valores: orden del equipo directivo</h1></div><div id="n">…</div></header>
-<main><div class="fila cab"><span>#</span><span>Valor</span><span>Puntaje (0 a 100)</span><span class="d">En el top 3</span><span class="d">Rango de puestos</span></div><div id="tabla"></div>
-<p class="nota">Puntaje: 100 = todos lo ubicaron primero; 0 = todos lo ubicaron último. Un rango amplio (por ejemplo 1–12) indica desacuerdo y conviene discutirlo.</p></main>
+<main><div class="fila cab"><span>#</span><span>Valor</span><span>Puntaje (0 a 100)</span><span class="d">Elegido por</span><span class="d">En el top 3</span></div><div id="tabla"></div>
+<p class="nota">Cada persona elige 6: el puesto 1 suma 6 puntos, el 2 suma 5 y así hasta 1. Puntaje 100 = todos lo pusieron primero. En violeta, los 6 con más puntaje.</p></main>
 <script src="config.js"></script><script src="valores.js"></script><script>
 async function cargar(){
   try{
     const j=await (await fetch(URL_BACKEND+'?token='+TOKEN+'&t='+Date.now())).json();
     if(!j.ok)throw 0;
     document.getElementById('n').textContent=j.n+(j.n===1?' respuesta':' respuestas');
-    const N=VALORES.length;
-    const f=VALORES.map(v=>{const p=j.ordenes.map(o=>o.indexOf(v.id)+1);const n=p.length;
-      return {...v,n,score:n?p.reduce((a,x)=>a+(N-x)/(N-1),0)/n*100:0,top:p.filter(x=>x<=3).length,min:Math.min(...p),max:Math.max(...p)}})
-      .sort((a,b)=>b.score-a.score||b.top-a.top||a.id-b.id);
-    document.getElementById('tabla').innerHTML=f.map((v,i)=>`<div class="fila"><b>${v.n?i+1:'–'}</b><span>${v.nombre}</span><span class="pista"><div class="barra" style="width:${v.score}%"></div></span><span class="d">${v.n?v.top:'–'}</span><span class="d">${v.n?v.min+'–'+v.max:'–'}</span></div>`).join('');
+    const f=VALORES.map(v=>{const p=j.ordenes.map(o=>o.indexOf(v.id)+1).filter(x=>x>0);
+      return {...v,veces:p.length,score:j.n?p.reduce((a,x)=>a+7-x,0)/(6*j.n)*100:0,top:p.filter(x=>x<=3).length}})
+      .sort((a,b)=>b.score-a.score||b.veces-a.veces||b.top-a.top||a.id-b.id);
+    document.getElementById('tabla').innerHTML=f.map((v,i)=>`<div class="fila"><b>${j.n?i+1:'–'}</b><span>${v.nombre}</span><span class="pista"><div class="barra" style="width:${v.score}%"></div></span><span class="d">${j.n?v.veces+' de '+j.n:'–'}</span><span class="d">${j.n?v.top:'–'}</span></div>`).join('');
   }catch(e){document.getElementById('n').textContent='Sin conexión'}
 }
 cargar();setInterval(cargar,5000);
